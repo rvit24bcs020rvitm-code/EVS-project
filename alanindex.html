@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PlateWise</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2fa;--surface:#fff;--ink:#1e1a33;--mute:#675f84;--line:#ddd8ee;--acc:#5b3fd1;--accsoft:#cfc5f5;--good:#1b8f63;--bad:#d94d32;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14112a;--surface:#1e1a3a;--ink:#ece9fb;--mute:#a29cc4;--line:#322c58;--acc:#9b86ff;--accsoft:#4a3f8f;--good:#47c595;--bad:#f27a62;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14112a;--surface:#1e1a3a;--ink:#ece9fb;--mute:#a29cc4;--line:#322c58;--acc:#9b86ff;--accsoft:#4a3f8f;--good:#47c595;--bad:#f27a62;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:2.3rem;line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.03em}
+h2{font-size:1.05rem;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 18px;max-width:60ch}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:4px;flex:1;min-width:120px}
+select,input{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
+button{font:600 .95rem inherit;font-family:inherit;border:0;background:var(--acc);color:#fff;padding:11px 16px;border-radius:8px;cursor:pointer;margin-top:10px}
+:root[data-theme="dark"] button,:root:not([data-theme="light"]) button{color:#14112a}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{font-size:2.6rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.mute{color:var(--mute);font-size:.88rem}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
+td:last-child,th:last-child{text-align:right}
+th{color:var(--mute);font-size:.85rem}
+.save{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.save b{display:block;font-size:1.5rem;color:var(--good);line-height:1.1}
+.legend{display:flex;gap:14px;font-size:.85rem;color:var(--mute);margin-top:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>PlateWise</h1>
+<p class="sub">Predicts how many students will eat in the canteen and tells the kitchen how much to cook, so less food is thrown away.</p>
+
+<div class="grid">
+<div class="panel">
+<h2>Tomorrow’s conditions</h2>
+<div class="row">
+<label>Day<select id="day"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option></select></label>
+<label>Event<select id="ev"><option value="1">Regular day</option><option value="0.9">Exam week</option><option value="1.2">College fest</option><option value="0.6">Holiday eve</option></select></label>
+<label>Weather<select id="wx"><option value="1">Clear</option><option value="1.05">Rainy</option></select></label>
+</div>
+</div>
+
+<div class="panel">
+<h2>Expected students</h2>
+<div class="big" id="pred">–</div>
+<div class="mute" id="basis"></div>
+</div>
+
+<div class="panel">
+<h2>How much to cook</h2>
+<table><thead><tr><th>Dish</th><th>Cook (kg)</th></tr></thead><tbody id="dishes"></tbody></table>
+<div class="mute" style="margin-top:8px">Includes a 5% safety buffer.</div>
+</div>
+
+<div class="panel">
+<h2>Savings compared with fixed cooking for 600</h2>
+<div class="save">
+<div><b id="kg">0</b><span class="mute">kg food saved</span></div>
+<div><b id="meals">0</b><span class="mute">meals’ worth</span></div>
+<div><b id="co2">0</b><span class="mute">kg CO₂e avoided</span></div>
+</div>
+<div class="mute" style="margin-top:8px">CO₂e is estimated at 2.5 kg per kg of food wasted.</div>
+</div>
+
+<div class="panel wide">
+<h2>Past days: cooked vs eaten</h2>
+<svg id="chart" viewBox="0 0 600 180" role="img" aria-label="Bar chart of food cooked and eaten on past days"></svg>
+<div class="legend"><span><i class="sw" style="background:var(--accsoft)"></i>Cooked</span><span><i class="sw" style="background:var(--acc)"></i>Eaten</span><span id="avg"></span></div>
+</div>
+
+<div class="panel wide">
+<h2>Log a day to improve predictions</h2>
+<div class="row">
+<label>Day<select id="ld"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option></select></label>
+<label>Students served<input id="ls" type="number" min="0" value="480"></label>
+<label>Leftover food (kg)<input id="ll" type="number" min="0" value="30"></label>
+</div>
+<button id="add">Add to history</button>
+<button id="clr" style="background:transparent;color:var(--mute);border:1px solid var(--line);margin-left:8px">Reset data</button>
+</div>
+</div>
+<p class="mute" style="margin-top:14px">Prediction: average students for the same weekday in the history, adjusted for event and weather. Sample data is pre-loaded; your logs are saved only in this browser.</p>
+</main>
+<script>
+(function(){
+var P=0.43,FIXED=600,KEY="platewise-v1",DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
+var DISH=[["Rice",.15],["Dal",.10],["Roti",.08],["Vegetable curry",.10]];
+function seed(){var s=[[0,520],[1,480],[2,450],[3,500],[4,380],[0,540],[1,470],[2,430],[3,510],[4,360]];
+return s.map(function(x){var cooked=FIXED*P;return{d:x[0],s:x[1],cooked:cooked,eaten:x[1]*P}})}
+var hist;
+try{hist=JSON.parse(localStorage.getItem(KEY))}catch(e){hist=null}
+if(!Array.isArray(hist)||!hist.length)hist=seed();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function predict(){
+var d=+$("day").value,same=hist.filter(function(h){return h.d===d}),pool=same.length?same:hist;
+var avg=pool.reduce(function(a,h){return a+h.s},0)/pool.length;
+return{n:Math.round(avg*(+$("ev").value)*(+$("wx").value)),from:pool.length,exact:!!same.length}}
+function render(){
+var p=predict(),rec=p.n*P*1.05;
+$("pred").textContent=p.n;
+$("basis").textContent="Based on "+p.from+" past "+(p.exact?DAYS[+$("day").value]+"s":"days")+", adjusted for the event and weather.";
+$("dishes").innerHTML=DISH.map(function(x){return"<tr><td>"+x[0]+"</td><td>"+(p.n*x[1]*1.05).toFixed(1)+"</td></tr>"}).join("")+"<tr><td><strong>Total</strong></td><td><strong>"+rec.toFixed(1)+"</strong></td></tr>";
+var fixedWaste=FIXED*P-p.n*P,newWaste=rec-p.n*P,saved=Math.max(0,fixedWaste-newWaste);
+$("kg").textContent=saved.toFixed(0);$("meals").textContent=Math.round(saved/P);$("co2").textContent=(saved*2.5).toFixed(0);
+var last=hist.slice(-10),h="",bw=600/last.length,mx=FIXED*P*1.05;
+last.forEach(function(x,i){var cx=i*bw+bw*.15,w=bw*.7,ch=x.cooked/mx*150,eh=x.eaten/mx*150;
+h+='<rect x="'+cx+'" y="'+(160-ch)+'" width="'+w+'" height="'+ch+'" rx="3" fill="var(--accsoft)"/><rect x="'+cx+'" y="'+(160-eh)+'" width="'+w+'" height="'+eh+'" rx="3" fill="var(--acc)"/><text x="'+(cx+w/2)+'" y="176" text-anchor="middle" font-size="11" fill="var(--mute)">'+DAYS[x.d]+'</text>'});
+$("chart").innerHTML=h;
+var tc=hist.reduce(function(a,x){return a+x.cooked},0),te=hist.reduce(function(a,x){return a+x.eaten},0);
+$("avg").textContent="Average waste in history: "+Math.round((tc-te)/tc*100)+"%";
+}
+["day","ev","wx"].forEach(function(i){$(i).onchange=render});
+$("add").onclick=function(){var s=+$("ls").value,l=+$("ll").value;if(!(s>0)||l<0)return;
+var eaten=s*P;hist.push({d:+$("ld").value,s:s,cooked:eaten+l,eaten:eaten});save();render()};
+$("clr").onclick=function(){hist=seed();save();render()};
+render();
+})();
+</script>
+</body>
+</html>
